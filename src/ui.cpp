@@ -34,16 +34,17 @@ bool AskYesNo(const std::string &prompt) {
   }
 }
 
-void PrintStats(int player_shots, int player_hits, int ai_shots, int ai_hits) {
+void PrintStats(int player_shots, int player_hits, int ai_shots, int ai_hits,
+                const std::string &label_you, const std::string &label_opp) {
   auto rate = [](int shots, int hits) {
     if (shots == 0) return 0.0;
     return 100.0 * static_cast<double>(hits) / static_cast<double>(shots);
   };
   std::cout << "\nStatistik:" << '\n';
-  std::cout << "  Deine Schuesse:  " << player_shots << ", Treffer: " << player_hits
+  std::cout << "  " << label_you << ":  " << player_shots << ", Treffer: " << player_hits
             << " (" << std::fixed << std::setprecision(1) << rate(player_shots, player_hits)
             << "%)" << '\n';
-  std::cout << "  Gegner Schuesse: " << ai_shots << ", Treffer: " << ai_hits
+  std::cout << "  " << label_opp << ": " << ai_shots << ", Treffer: " << ai_hits
             << " (" << std::fixed << std::setprecision(1) << rate(ai_shots, ai_hits) << "%)"
             << '\n';
   std::cout.unsetf(std::ios::floatfield);
@@ -77,6 +78,7 @@ void PrintHelp(const Board &player_board, bool extra_turn_on_hit) {
   std::cout << "\nHilfe:" << '\n';
   std::cout << "  Eingabe Zug: Buchstabe+Zahl, z.B. A1, C7" << '\n';
   std::cout << "  Sonderbefehl: ? zeigt diese Hilfe" << '\n';
+  std::cout << "  Speichern: save oder s speichert und beendet" << '\n';
   std::cout << "  Regel: "
             << (extra_turn_on_hit ? "Treffer behaelt den Zug" : "immer abwechselnd") << '\n';
   std::cout << "  Legende: S eigenes Schiff, X Treffer, o verfehlt, . unbekannt" << '\n';
@@ -252,7 +254,12 @@ void PrintBoardsSideBySide(const Board &own, const Board &opponent) {
   const int board_size = own.Size();
   const std::string header = MakeHeader(board_size);
   const std::vector<std::string> summary = BuildRemainingSummary(opponent);
-  std::cout << "   Dein Feld                Gegnerfeld (deine Schuesse)" << '\n';
+  const int start_second = 3 + static_cast<int>(header.size()) + 3;  // spaces + header + gap
+  std::string line = std::string(3, ' ') + "Dein Feld";
+  int current = static_cast<int>(line.size());
+  if (current < start_second) line.append(start_second - current, ' ');
+  line += "Gegnerfeld (deine Schuesse)";
+  std::cout << line << '\n';
   std::cout << "   " << header << "   " << header;
   if (!summary.empty()) std::cout << "   " << summary[0];
   std::cout << '\n';

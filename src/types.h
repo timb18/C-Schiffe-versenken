@@ -25,6 +25,7 @@ struct GameMeta {
   int board_size = 10;
   bool extra_turn_on_hit = true;
   Difficulty difficulty = Difficulty::Easy;
+  bool hot_seat = false;
   std::vector<int> fleet;
 };
 

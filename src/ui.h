@@ -14,7 +14,9 @@ extern const char *kColYellow;
 std::string Colorize(const std::string &text, const char *color);
 
 bool AskYesNo(const std::string &prompt);
-void PrintStats(int player_shots, int player_hits, int ai_shots, int ai_hits);
+void PrintStats(int player_shots, int player_hits, int ai_shots, int ai_hits,
+				const std::string &label_you = "Deine Schuesse",
+				const std::string &label_opp = "Gegner Schuesse");
 bool AskExtraTurnRule();
 Difficulty AskDifficulty();
 Mode AskMode(bool &dev_autoplay);

@@ -14,7 +14,7 @@ constexpr int kCellWidth = 3;  // spacing per cell for aligned headers (room for
 
 Board::Board(std::mt19937 &rng, bool reveal_ships, const std::vector<int> &fleet, int board_size,
              bool auto_place)
-    : rng_(rng), reveal_ships_(reveal_ships), board_size_(board_size) {
+    : rng_(&rng), reveal_ships_(reveal_ships), board_size_(board_size) {
   ship_id_.assign(board_size_, std::vector<int>(board_size_, kEmpty));
   fired_.assign(board_size_, std::vector<bool>(board_size_, false));
   InitFleet(fleet);
@@ -155,6 +155,17 @@ bool Board::FindUnhitShipCell(int &row, int &col) const {
 
 bool Board::InBounds(int r, int c) const { return r >= 0 && r < board_size_ && c >= 0 && c < board_size_; }
 
+bool Board::WasHit(int row, int col) const {
+  if (!InBounds(row, col)) return false;
+  return fired_[row][col] && ship_id_[row][col] != kEmpty;
+}
+
+bool Board::WasSunkAt(int row, int col) const {
+  if (!WasHit(row, col)) return false;
+  int id = ship_id_[row][col];
+  return ship_hits_[id] == ship_sizes_[id];
+}
+
 bool Board::CanPlace(int r, int c, int len, bool horizontal) const {
   if (horizontal) {
     if (c + len > board_size_) return false;
@@ -182,9 +193,9 @@ void Board::PlaceShipRandom(int len, int id) {
   std::uniform_int_distribution<int> col_dist(0, board_size_ - 1);
 
   while (true) {
-    bool horizontal = bool_dist(rng_) == 1;
-    int r = row_dist(rng_);
-    int c = col_dist(rng_);
+    bool horizontal = bool_dist(*rng_) == 1;
+    int r = row_dist(*rng_);
+    int c = col_dist(*rng_);
     if (!CanPlace(r, c, len, horizontal)) continue;
     for (int i = 0; i < len; ++i) {
       if (horizontal) {
@@ -202,6 +213,30 @@ void Board::PlaceFleetRandom() {
   for (int i = 0; i < static_cast<int>(ship_sizes_.size()); ++i) {
     PlaceShipRandom(ship_sizes_[i], i);
   }
+}
+
+Board Board::FromState(std::mt19937 &rng, bool reveal_ships, int board_size,
+                       const std::vector<int> &fleet,
+                       const std::vector<std::vector<int>> &ship_ids,
+                       const std::vector<std::vector<bool>> &fired) {
+  Board b(rng, reveal_ships, fleet, board_size, false);
+  b.ship_id_ = ship_ids;
+  b.fired_ = fired;
+
+  b.ship_hits_.assign(b.ship_sizes_.size(), 0);
+  b.placed_.assign(b.ship_sizes_.size(), false);
+  for (int r = 0; r < board_size; ++r) {
+    for (int c = 0; c < board_size; ++c) {
+      int id = b.ship_id_[r][c];
+      if (id != kEmpty) {
+        if (id >= 0 && id < static_cast<int>(b.placed_.size())) b.placed_[id] = true;
+        if (b.fired_[r][c] && id >= 0 && id < static_cast<int>(b.ship_hits_.size())) {
+          b.ship_hits_[id]++;
+        }
+      }
+    }
+  }
+  return b;
 }
 
 void Board::PrintHeader() const {
